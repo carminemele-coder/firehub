@@ -7,15 +7,17 @@
       "title": "Streaming",
       "tiles": [
         { "label": "Netflix", "package": "com.netflix.ninja", "color": "#B20710" },
-        { "label": "YouTube", "package": "com.amazon.firetv.youtube", "color": "#CC0000" },
         { "label": "Disney+", "package": "com.disney.disneyplus", "color": "#0B3D91" },
-        { "label": "Spotify", "package": "com.spotify.tv.android", "color": "#1DB954" }
+        { "label": "YouTube", "package": "com.amazon.firetv.youtube", "color": "#CC0000" },
+        { "label": "RaiPlay", "package": "it.rainet.androidtv", "color": "#0A4A8C" },
+        { "label": "IMDb", "package": "com.imdb.livingroom.firetv", "color": "#B8860B" }
       ]
     },
     {
-      "title": "Siti",
+      "title": "Strumenti",
       "tiles": [
-        { "label": "RaiPlay", "subtitle": "nel browser", "url": "https://www.raiplay.it", "color": "#0A4A8C" }
+        { "label": "IPTV Extreme", "subtitle": "solo le tue liste", "package": "com.pecana.iptvextreme", "color": "#2F855A" },
+        { "label": "NordVPN", "package": "com.nordvpn.android", "color": "#4C6EF5" }
       ]
     }
   ]
