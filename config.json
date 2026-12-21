@@ -16,7 +16,7 @@
     {
       "title": "Strumenti",
       "tiles": [
-        { "label": "IPTV Extreme", "subtitle": "solo le tue liste", "package": "com.pecana.iptvextreme", "color": "#2F855A" },
+        { "label": "IPTV Extreme", "subtitle": "solo le tue liste", "package": "com.pecana.iptvextremepro", "color": "#2F855A" },
         { "label": "NordVPN", "package": "com.nordvpn.android", "color": "#4C6EF5" }
       ]
     }
