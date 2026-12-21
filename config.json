@@ -1,0 +1,22 @@
+{
+  "title": "FireHub",
+  "message": "Interfaccia gestita da Claude",
+  "theme": { "background": "#101418", "accent": "#FF6A00", "text": "#FFFFFF" },
+  "rows": [
+    {
+      "title": "Streaming",
+      "tiles": [
+        { "label": "Netflix", "package": "com.netflix.ninja", "color": "#B20710" },
+        { "label": "YouTube", "package": "com.amazon.firetv.youtube", "color": "#CC0000" },
+        { "label": "Disney+", "package": "com.disney.disneyplus", "color": "#0B3D91" },
+        { "label": "Spotify", "package": "com.spotify.tv.android", "color": "#1DB954" }
+      ]
+    },
+    {
+      "title": "Siti",
+      "tiles": [
+        { "label": "RaiPlay", "subtitle": "nel browser", "url": "https://www.raiplay.it", "color": "#0A4A8C" }
+      ]
+    }
+  ]
+}

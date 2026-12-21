@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+def vc = (project.findProperty('vc') ?: '1').toString().toInteger()
+def repo = (project.findProperty('repo') ?: 'OWNER/REPO').toString()
+
+android {
+    namespace 'com.carmine.firehub'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.carmine.firehub'
+        minSdk 22
+        targetSdk 34
+        versionCode vc
+        versionName "1.${vc}"
+        buildConfigField 'String', 'REPO', "\"${repo}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            storeFile file('keystore/firehub.jks')
+            storePassword 'firehub'
+            keyAlias 'firehub'
+            keyPassword 'firehub'
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.release; minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
