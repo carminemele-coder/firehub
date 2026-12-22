@@ -332,7 +332,8 @@ public class MainActivity extends Activity {
     private static final String[] KEEP_OPEN_DEFAULT = {
             "com.nordvpn.android", "com.pecana.iptvextreme", "com.pecana.iptvextremepro"};
     private static final String[] NEVER_CLOSE_PREFIX = {
-            "com.android.", "com.amazon.tv.launcher", "com.amazon.venezia", "com.amazon.tv.settings", "com.amazon.tv.ime"};
+            "com.android.", "com.amazon.tv.launcher", "com.amazon.venezia", "com.amazon.tv.settings",
+            "com.amazon.tv.ime", "com.amazon.tv.systemui", "com.amazon.device.software.ota", "com.amazon.webview"};
 
     private boolean neverClose(String pkg) {
         if (pkg.equals(getPackageName())) return true;
@@ -359,12 +360,23 @@ public class MainActivity extends Activity {
                 apps.put(ri.loadLabel(pm) + "  —  " + pkg, pkg);
             }
         }
+        // servizi Amazon in background (senza icona): elencati, ma senza spunta di default
+        for (String pkg : running) {
+            if (!pkg.startsWith("com.amazon.") || neverClose(pkg) || apps.containsValue(pkg)) continue;
+            try {
+                String label = pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString();
+                apps.put(label + "  —  " + pkg, pkg);
+            } catch (PackageManager.NameNotFoundException ignored) {}
+        }
         if (apps.isEmpty()) { toast("Nessuna app attiva da chiudere"); return; }
         final String[] labels = apps.keySet().toArray(new String[0]);
         final String[] pkgs = apps.values().toArray(new String[0]);
+        // di default senza spunta: NordVPN, IPTV e tutti i servizi Amazon
+        Set<String> defaultOff = new HashSet<>(Arrays.asList(KEEP_OPEN_DEFAULT));
+        for (String pkg : pkgs) if (pkg.startsWith("com.amazon.")) defaultOff.add(pkg);
         final Set<String> off = prefs.contains("closeOff")
                 ? prefs.getStringSet("closeOff", new HashSet<>())
-                : new HashSet<>(Arrays.asList(KEEP_OPEN_DEFAULT));
+                : defaultOff;
         final boolean[] checked = new boolean[pkgs.length];
         for (int i = 0; i < pkgs.length; i++) checked[i] = !off.contains(pkgs[i]);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
