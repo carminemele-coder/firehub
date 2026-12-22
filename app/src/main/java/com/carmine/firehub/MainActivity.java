@@ -349,14 +349,12 @@ public class MainActivity extends Activity {
         }
         PackageManager pm = getPackageManager();
         Set<String> running = runningPackages();
-        if (running.isEmpty()) toast("Non riesco a leggere le app attive: mostro tutte");
         TreeMap<String, String> apps = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
             for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
                 String pkg = ri.activityInfo.packageName;
                 if (neverClose(pkg)) continue;
-                if (!running.isEmpty() && !running.contains(pkg)) continue;
                 apps.put(ri.loadLabel(pm) + "  —  " + pkg, pkg);
             }
         }
@@ -380,7 +378,7 @@ public class MainActivity extends Activity {
         final boolean[] checked = new boolean[pkgs.length];
         for (int i = 0; i < pkgs.length; i++) checked[i] = !off.contains(pkgs[i]);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("App attive (togli la spunta per tenerle aperte)")
+                .setTitle("Tutte le app (togli la spunta per tenerle aperte)")
                 .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton("Pulisci", (d, w) -> {
                     Set<String> newOff = new HashSet<>();
