@@ -33,9 +33,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -202,6 +204,10 @@ public class MainActivity extends Activity {
         sys.add(makeTile("Aggiorna configurazione", "scarica le modifiche di Claude", 0xFF2D3748, () -> refreshConfig(true)));
         sys.add(makeTile("Aggiornamenti app", "versione " + BuildConfig.VERSION_NAME, 0xFF2D3748, () -> Updater.check(this, true)));
         sys.add(makeTile("App installate", "nomi da dare a Claude", 0xFF2D3748, this::showInstalledApps));
+        View closeTile = makeTile("Chiudi app", "tranne NordVPN e IPTV", 0xFF2D3748, this::showCloseDialog);
+        ((TextView) closeTile).setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_close_apps, 0, 0);
+        ((TextView) closeTile).setCompoundDrawablePadding(dp(4));
+        sys.add(closeTile);
         sys.add(makeTile("Impostazioni Fire TV", "", 0xFF2D3748, () -> startSafely(new Intent(Settings.ACTION_SETTINGS))));
         if (firstTile == null) firstTile = sys.get(0);
         addRow(root, "Sistema", sys);
@@ -313,6 +319,60 @@ public class MainActivity extends Activity {
                 .setTitle("App installate (detta a Claude il nome dopo il trattino)")
                 .setItems(labels, (d, w) -> launchPackage(pkgs[w]))
                 .setNegativeButton("Chiudi", null)
+                .show();
+    }
+
+    // ---------- chiudi app (servizio di accessibilità) ----------
+
+    private static final String[] NEVER_CLOSE = {
+            "com.nordvpn.android", "com.pecana.iptvextreme", "com.pecana.iptvextremepro"};
+    private static final String[] NEVER_CLOSE_PREFIX = {
+            "com.android.", "com.amazon.tv.launcher", "com.amazon.venezia", "com.amazon.tv.settings", "com.amazon.tv.ime"};
+
+    private boolean neverClose(String pkg) {
+        if (pkg.equals(getPackageName())) return true;
+        for (String p : NEVER_CLOSE) if (p.equals(pkg)) return true;
+        for (String p : NEVER_CLOSE_PREFIX) if (pkg.startsWith(p)) return true;
+        return false;
+    }
+
+    private void showCloseDialog() {
+        if (AppCloserService.instance == null) {
+            toast("Attiva FireHub nei servizi di accessibilità, poi torna qui");
+            startSafely(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            return;
+        }
+        PackageManager pm = getPackageManager();
+        TreeMap<String, String> apps = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
+            Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
+            for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
+                String pkg = ri.activityInfo.packageName;
+                if (neverClose(pkg)) continue;
+                apps.put(ri.loadLabel(pm) + "  —  " + pkg, pkg);
+            }
+        }
+        if (apps.isEmpty()) { toast("Nessuna app da chiudere"); return; }
+        final String[] labels = apps.keySet().toArray(new String[0]);
+        final String[] pkgs = apps.values().toArray(new String[0]);
+        final Set<String> off = prefs.getStringSet("closeOff", new HashSet<>());
+        final boolean[] checked = new boolean[pkgs.length];
+        for (int i = 0; i < pkgs.length; i++) checked[i] = !off.contains(pkgs[i]);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Chiudi queste app (togli il segno per tenerle aperte)")
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Chiudi selezionate", (d, w) -> {
+                    Set<String> newOff = new HashSet<>();
+                    List<String> toClose = new ArrayList<>();
+                    for (int i = 0; i < pkgs.length; i++) {
+                        if (checked[i]) toClose.add(pkgs[i]); else newOff.add(pkgs[i]);
+                    }
+                    prefs.edit().putStringSet("closeOff", newOff).apply();
+                    AppCloserService svc = AppCloserService.instance;
+                    if (svc == null) { toast("Servizio di accessibilità non attivo"); return; }
+                    svc.closeAll(toClose);
+                })
+                .setNegativeButton("Annulla", null)
                 .show();
     }
 

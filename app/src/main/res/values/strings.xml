@@ -1,1 +1,2 @@
-<resources><string name="app_name">FireHub</string></resources>
+<resources><string name="app_name">FireHub</string>    <string name="a11y_desc">FireHub chiude le app che scegli premendo Forza arresto nelle Impostazioni.</string>
+</resources>
