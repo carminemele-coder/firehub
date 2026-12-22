@@ -29,6 +29,9 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -344,16 +347,19 @@ public class MainActivity extends Activity {
             return;
         }
         PackageManager pm = getPackageManager();
+        Set<String> running = runningPackages();
+        if (running.isEmpty()) toast("Non riesco a leggere le app attive: mostro tutte");
         TreeMap<String, String> apps = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
             for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
                 String pkg = ri.activityInfo.packageName;
                 if (neverClose(pkg)) continue;
+                if (!running.isEmpty() && !running.contains(pkg)) continue;
                 apps.put(ri.loadLabel(pm) + "  —  " + pkg, pkg);
             }
         }
-        if (apps.isEmpty()) { toast("Nessuna app da chiudere"); return; }
+        if (apps.isEmpty()) { toast("Nessuna app attiva da chiudere"); return; }
         final String[] labels = apps.keySet().toArray(new String[0]);
         final String[] pkgs = apps.values().toArray(new String[0]);
         final Set<String> off = prefs.contains("closeOff")
@@ -362,9 +368,9 @@ public class MainActivity extends Activity {
         final boolean[] checked = new boolean[pkgs.length];
         for (int i = 0; i < pkgs.length; i++) checked[i] = !off.contains(pkgs[i]);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Chiudi queste app (togli il segno per tenerle aperte)")
+                .setTitle("App attive (togli la spunta per tenerle aperte)")
                 .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("Chiudi selezionate", (d, w) -> {
+                .setPositiveButton("Pulisci", (d, w) -> {
                     Set<String> newOff = new HashSet<>();
                     List<String> toClose = new ArrayList<>();
                     for (int i = 0; i < pkgs.length; i++) {
@@ -377,6 +383,26 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton("Annulla", null)
                 .show();
+    }
+
+    /** Legge /proc e restituisce i nomi dei pacchetti che hanno un processo in esecuzione. */
+    private static Set<String> runningPackages() {
+        Set<String> out = new HashSet<>();
+        File[] procs = new File("/proc").listFiles();
+        if (procs == null) return out;
+        for (File f : procs) {
+            if (!f.getName().matches("\\d+")) continue;
+            try (BufferedReader r = new BufferedReader(new FileReader(new File(f, "cmdline")))) {
+                String line = r.readLine();
+                if (line == null) continue;
+                int nul = line.indexOf('\0');
+                String name = nul >= 0 ? line.substring(0, nul) : line;
+                int colon = name.indexOf(':');
+                if (colon >= 0) name = name.substring(0, colon);
+                if (name.contains(".")) out.add(name);
+            } catch (Exception ignored) {}
+        }
+        return out;
     }
 
     // ---------- orologio e meteo ----------
