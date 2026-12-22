@@ -33,6 +33,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Date;
 import java.util.List;
@@ -324,14 +325,14 @@ public class MainActivity extends Activity {
 
     // ---------- chiudi app (servizio di accessibilità) ----------
 
-    private static final String[] NEVER_CLOSE = {
+    // Restano nella lista ma sono deselezionate di default (le tieni aperte finché non le spunti tu).
+    private static final String[] KEEP_OPEN_DEFAULT = {
             "com.nordvpn.android", "com.pecana.iptvextreme", "com.pecana.iptvextremepro"};
     private static final String[] NEVER_CLOSE_PREFIX = {
             "com.android.", "com.amazon.tv.launcher", "com.amazon.venezia", "com.amazon.tv.settings", "com.amazon.tv.ime"};
 
     private boolean neverClose(String pkg) {
         if (pkg.equals(getPackageName())) return true;
-        for (String p : NEVER_CLOSE) if (p.equals(pkg)) return true;
         for (String p : NEVER_CLOSE_PREFIX) if (pkg.startsWith(p)) return true;
         return false;
     }
@@ -355,7 +356,9 @@ public class MainActivity extends Activity {
         if (apps.isEmpty()) { toast("Nessuna app da chiudere"); return; }
         final String[] labels = apps.keySet().toArray(new String[0]);
         final String[] pkgs = apps.values().toArray(new String[0]);
-        final Set<String> off = prefs.getStringSet("closeOff", new HashSet<>());
+        final Set<String> off = prefs.contains("closeOff")
+                ? prefs.getStringSet("closeOff", new HashSet<>())
+                : new HashSet<>(Arrays.asList(KEEP_OPEN_DEFAULT));
         final boolean[] checked = new boolean[pkgs.length];
         for (int i = 0; i < pkgs.length; i++) checked[i] = !off.contains(pkgs[i]);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
