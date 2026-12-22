@@ -326,93 +326,10 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    // ---------- chiudi app (servizio di accessibilità) ----------
-
-    // Restano nella lista ma sono deselezionate di default (le tieni aperte finché non le spunti tu).
-    private static final String[] KEEP_OPEN_DEFAULT = {
-            "com.nordvpn.android", "com.pecana.iptvextreme", "com.pecana.iptvextremepro"};
-    private static final String[] NEVER_CLOSE_PREFIX = {
-            "com.android.", "com.amazon.tv.launcher", "com.amazon.venezia", "com.amazon.tv.settings",
-            "com.amazon.tv.ime", "com.amazon.tv.systemui", "com.amazon.device.software.ota", "com.amazon.webview"};
-
-    private boolean neverClose(String pkg) {
-        if (pkg.equals(getPackageName())) return true;
-        for (String p : NEVER_CLOSE_PREFIX) if (pkg.startsWith(p)) return true;
-        return false;
-    }
+    // ---------- chiudi app ----------
 
     private void showCloseDialog() {
-        if (AppCloserService.instance == null) {
-            toast("Attiva FireHub nei servizi di accessibilità, poi torna qui");
-            startSafely(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            return;
-        }
-        PackageManager pm = getPackageManager();
-        Set<String> running = runningPackages();
-        TreeMap<String, String> apps = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
-            Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
-            for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
-                String pkg = ri.activityInfo.packageName;
-                if (neverClose(pkg)) continue;
-                apps.put(ri.loadLabel(pm) + "  —  " + pkg, pkg);
-            }
-        }
-        // servizi Amazon in background (senza icona): elencati, ma senza spunta di default
-        for (String pkg : running) {
-            if (!pkg.startsWith("com.amazon.") || neverClose(pkg) || apps.containsValue(pkg)) continue;
-            try {
-                String label = pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString();
-                apps.put(label + "  —  " + pkg, pkg);
-            } catch (PackageManager.NameNotFoundException ignored) {}
-        }
-        if (apps.isEmpty()) { toast("Nessuna app attiva da chiudere"); return; }
-        final String[] labels = apps.keySet().toArray(new String[0]);
-        final String[] pkgs = apps.values().toArray(new String[0]);
-        // di default senza spunta: NordVPN, IPTV e tutti i servizi Amazon
-        Set<String> defaultOff = new HashSet<>(Arrays.asList(KEEP_OPEN_DEFAULT));
-        for (String pkg : pkgs) if (pkg.startsWith("com.amazon.")) defaultOff.add(pkg);
-        final Set<String> off = prefs.contains("closeOff")
-                ? prefs.getStringSet("closeOff", new HashSet<>())
-                : defaultOff;
-        final boolean[] checked = new boolean[pkgs.length];
-        for (int i = 0; i < pkgs.length; i++) checked[i] = !off.contains(pkgs[i]);
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Tutte le app (togli la spunta per tenerle aperte)")
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("Pulisci", (d, w) -> {
-                    Set<String> newOff = new HashSet<>();
-                    List<String> toClose = new ArrayList<>();
-                    for (int i = 0; i < pkgs.length; i++) {
-                        if (checked[i]) toClose.add(pkgs[i]); else newOff.add(pkgs[i]);
-                    }
-                    prefs.edit().putStringSet("closeOff", newOff).apply();
-                    AppCloserService svc = AppCloserService.instance;
-                    if (svc == null) { toast("Servizio di accessibilità non attivo"); return; }
-                    svc.closeAll(toClose);
-                })
-                .setNegativeButton("Annulla", null)
-                .show();
-    }
-
-    /** Legge /proc e restituisce i nomi dei pacchetti che hanno un processo in esecuzione. */
-    private static Set<String> runningPackages() {
-        Set<String> out = new HashSet<>();
-        File[] procs = new File("/proc").listFiles();
-        if (procs == null) return out;
-        for (File f : procs) {
-            if (!f.getName().matches("\\d+")) continue;
-            try (BufferedReader r = new BufferedReader(new FileReader(new File(f, "cmdline")))) {
-                String line = r.readLine();
-                if (line == null) continue;
-                int nul = line.indexOf('\0');
-                String name = nul >= 0 ? line.substring(0, nul) : line;
-                int colon = name.indexOf(':');
-                if (colon >= 0) name = name.substring(0, colon);
-                if (name.contains(".")) out.add(name);
-            } catch (Exception ignored) {}
-        }
-        return out;
+        startSafely(new Intent(this, CloseAppsActivity.class));
     }
 
     // ---------- orologio e meteo ----------
