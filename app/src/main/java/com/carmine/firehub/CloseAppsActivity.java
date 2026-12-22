@@ -128,7 +128,12 @@ public class CloseAppsActivity extends Activity {
         for (int i = 0; i < pkgs.size(); i++) {
             grid.addView(makeTile(i), tileParams());
         }
-        root.addView(grid);
+        // centra la griglia orizzontalmente
+        LinearLayout gridRow = new LinearLayout(this);
+        gridRow.setOrientation(LinearLayout.HORIZONTAL);
+        gridRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        gridRow.addView(grid);
+        root.addView(gridRow);
 
         go = text("", 24, true, WHITE);
         go.setGravity(Gravity.CENTER);
